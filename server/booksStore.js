@@ -1,17 +1,9 @@
-// booksStore.js
-// The ONLY place that touches the stored data.
-// Every function is async and never modifies the existing array or objects:
-// we always build a new array / new object and replace the reference.
-
 const DELAY_MS = 50;
 
-// Simulates a slow data source (later this will be a real database).
 function delay(ms = DELAY_MS) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-// Object.freeze makes any accidental in-place change throw an error
-// (ES modules run in strict mode), which helps us catch mistakes early.
 function freezeBook(book) {
   return Object.freeze({ ...book });
 }
@@ -28,8 +20,6 @@ const seedBooks = [
 
 let books = Object.freeze(seedBooks.map(freezeBook));
 let nextId = books.length + 1;
-
-// ---------- read ----------
 
 export async function getAllBooks() {
   await delay();
