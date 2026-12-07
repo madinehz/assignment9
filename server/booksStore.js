@@ -30,3 +30,20 @@ export async function getBookById(id) {
   await delay();
   return books.find((book) => book.id === id) ?? null;
 }
+
+export async function isDuplicate(title, author, exceptId = null) {
+  await delay();
+  const t = title.toLowerCase();
+  const a = author.toLowerCase();
+  return books.some(
+    (book) => book.id !== exceptId && book.title.toLowerCase() === t && book.author.toLowerCase() === a,
+  );
+}
+
+export async function addBook(data) {
+  await delay();
+  const book = freezeBook({ id: nextId, ...data });
+  nextId += 1;
+  books = Object.freeze([...books, book]);
+  return book;
+}
