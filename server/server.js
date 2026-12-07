@@ -62,6 +62,26 @@ app.post('/api/books', async (req, res) => {
   res.status(201).location(`/api/books/${created.id}`).json(created);
 });
 
+app.put('/api/books/:id', async (req, res) => {
+  const id = readId(req, res);
+  if (id === null) return;
+
+  const existing = await store.getBookById(id);
+  if (!existing) {
+    return notFoundBook(res, id);
+  }
+
+  const { error, book } = validateBook(req.body);
+  if (error) {
+    return res.status(400).json({ error });
+  }
+  if (await store.isDuplicate(book.title, book.author, id)) {
+    return duplicateBook(res, book);
+  }
+  const updated = await store.replaceBook(id, book);
+  res.json(updated);
+});
+
 app.listen(PORT, (error) => {
   if (error) {
     throw error;

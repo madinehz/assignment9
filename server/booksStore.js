@@ -47,3 +47,10 @@ export async function addBook(data) {
   books = Object.freeze([...books, book]);
   return book;
 }
+
+export async function replaceBook(id, data) {
+  await delay();
+  const updated = freezeBook({ id, ...data });
+  books = Object.freeze(books.map((book) => (book.id === id ? updated : book)));
+  return updated;
+}
