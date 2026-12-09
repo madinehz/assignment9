@@ -54,3 +54,9 @@ export async function replaceBook(id, data) {
   books = Object.freeze(books.map((book) => (book.id === id ? updated : book)));
   return updated;
 }
+
+
+export async function deleteBook(id) {
+  await delay();
+  books = Object.freeze(books.filter((book) => book.id !== id));
+}

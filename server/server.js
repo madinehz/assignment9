@@ -102,6 +102,19 @@ app.patch('/api/books/:id', async (req, res) => {
   res.json(updated);
 });
 
+
+app.delete('/api/books/:id', async (req, res) => {
+  const id = readId(req, res);
+  if (id === null) return;
+
+  const existing = await store.getBookById(id);
+  if (!existing) {
+    return notFoundBook(res, id);
+  }
+  await store.deleteBook(id);
+  res.status(204).end();
+});
+
 app.listen(PORT, (error) => {
   if (error) {
     throw error;
