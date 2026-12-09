@@ -9,6 +9,8 @@ const INITIAL_FILTERS = { q: '', genre: '', read: '', sort: '', order: 'asc' };
 
 export default function App() {
   const [filters, setFilters] = useState(INITIAL_FILTERS);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
   const [books, setBooks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -24,9 +26,10 @@ export default function App() {
   useEffect(() => {
     const controller = new AbortController();
 
-    getBooks(filters, controller.signal)
+    getBooks({ ...filters, page }, controller.signal)
       .then((data) => {
         setBooks(data.books);
+        setTotalPages(data.totalPages);
         setError(null);
         setLoading(false);
       })
@@ -37,7 +40,7 @@ export default function App() {
       });
 
     return () => controller.abort();
-  }, [filters, reloadKey]);
+  }, [filters, page, reloadKey]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -61,6 +64,12 @@ export default function App() {
 
   function handleFilterChange(name, value) {
     setFilters((prev) => ({ ...prev, [name]: value }));
+    setPage(1);
+    setLoading(true);
+  }
+
+  function goToPage(newPage) {
+    setPage(newPage);
     setLoading(true);
   }
 
@@ -131,6 +140,22 @@ export default function App() {
         onDelete={handleDelete}
         onEdit={setEditingBook}
       />
+
+      <nav className="pagination">
+        <button type="button" onClick={() => goToPage(page - 1)} disabled={page <= 1 || loading}>
+          Previous
+        </button>
+        <span>
+          Page {page} of {totalPages}
+        </span>
+        <button
+          type="button"
+          onClick={() => goToPage(page + 1)}
+          disabled={page >= totalPages || loading}
+        >
+          Next
+        </button>
+      </nav>
     </main>
   );
 }
