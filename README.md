@@ -102,7 +102,7 @@ It is kept on purpose for grading.
 
 ## 4. Testing evidence (curl)
 
-<!-- Paste the real output of each command (status line, headers and body). -->
+
 
 ### 4.1 200 – list with two query parameters
 ```
@@ -334,11 +334,10 @@ Keep-Alive: timeout=5
 
 ### 4.11 Preflight (OPTIONS) in the browser Network tab
 
-<!-- Screenshot (e.g. docs/preflight.png) or a written description of the OPTIONS request and its response headers. -->
+
 
 ## 5. Reasoning questions
 
-<!-- Answer in your own words, 2–4 sentences each. Do the experiments for real. -->
 
 1. **Parameters.**
 2. **Body parsing (experiment).**
