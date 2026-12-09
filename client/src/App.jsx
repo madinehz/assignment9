@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getBooks, getStats, createBook } from './api/books.js';
+import { getBooks, getStats, createBook, replaceBook, patchBook, deleteBook } from './api/books.js';
 import BookFilters from './components/BookFilters.jsx';
 import BookList from './components/BookList.jsx';
 import BookForm from './components/BookForm.jsx';
@@ -17,6 +17,9 @@ export default function App() {
   const [stats, setStats] = useState(null);
   const [statsError, setStatsError] = useState(null);
   const [statsKey, setStatsKey] = useState(0);
+
+  const [editingBook, setEditingBook] = useState(null);
+  const [actionError, setActionError] = useState(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -67,13 +70,67 @@ export default function App() {
     refreshStats();
   }
 
+  async function handleReplace(data) {
+    const updated = await replaceBook(editingBook.id, data);
+    setBooks((prev) => prev.map((b) => (b.id === updated.id ? updated : b)));
+    setEditingBook(null);
+    refreshStats();
+  }
+
+  async function handlePatch(id, changes) {
+    setActionError(null);
+    try {
+      const updated = await patchBook(id, changes);
+      setBooks((prev) => prev.map((b) => (b.id === updated.id ? updated : b)));
+      refreshStats();
+    } catch (err) {
+      setActionError(err.message);
+    }
+  }
+
+  async function handleDelete(id) {
+    setActionError(null);
+    try {
+      await deleteBook(id);
+      setBooks((prev) => prev.filter((b) => b.id !== id));
+      if (editingBook?.id === id) setEditingBook(null);
+      refreshStats();
+    } catch (err) {
+      setActionError(err.message);
+    }
+  }
+
   return (
     <main className="app">
       <h1>Reading List</h1>
       <StatsPanel stats={stats} error={statsError} />
-      <BookForm book={null} onSubmit={handleCreate} />
+
+      <BookForm
+        key={editingBook ? `edit-${editingBook.id}` : 'new'}
+        book={editingBook}
+        onSubmit={editingBook ? handleReplace : handleCreate}
+        onCancel={() => setEditingBook(null)}
+      />
+
       <BookFilters filters={filters} onChange={handleFilterChange} />
-      <BookList books={books} loading={loading} error={error} />
+
+      {actionError && (
+        <p className="error">
+          {actionError}{' '}
+          <button type="button" onClick={() => setActionError(null)}>
+            x
+          </button>
+        </p>
+      )}
+
+      <BookList
+        books={books}
+        loading={loading}
+        error={error}
+        onPatch={handlePatch}
+        onDelete={handleDelete}
+        onEdit={setEditingBook}
+      />
     </main>
   );
 }
