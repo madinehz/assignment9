@@ -73,3 +73,21 @@ export function validateBook(body) {
     },
   };
 }
+
+const EDITABLE_FIELDS = ['title', 'author', 'year', 'genre', 'read', 'rating'];
+
+export function validatePatch(existing, body) {
+  if (!isPlainObject(body)) {
+    return { error: 'Request body must be a JSON object (send it with Content-Type: application/json)', book: null };
+  }
+
+  const changes = Object.fromEntries(
+    Object.entries(body).filter(([key]) => EDITABLE_FIELDS.includes(key)),
+  );
+
+  if (Object.keys(changes).length === 0) {
+    return { error: `PATCH body must contain at least one of: ${EDITABLE_FIELDS.join(', ')}`, book: null };
+  }
+
+  return validateBook({ ...existing, ...changes });
+}
