@@ -60,3 +60,23 @@ export async function deleteBook(id) {
   await delay();
   books = Object.freeze(books.filter((book) => book.id !== id));
 }
+
+
+export async function getStats() {
+  await delay();
+  const total = books.length;
+  const read = books.filter((book) => book.read).length;
+  const rated = books.filter((book) => book.rating !== null);
+
+  const averageRating =
+    rated.length === 0
+      ? null
+      : Math.round((rated.reduce((sum, book) => sum + book.rating, 0) / rated.length) * 10) / 10;
+
+  const byGenre = books.reduce(
+    (counts, book) => ({ ...counts, [book.genre]: (counts[book.genre] ?? 0) + 1 }),
+    {},
+  );
+
+  return { total, read, unread: total - read, averageRating, byGenre };
+}

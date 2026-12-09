@@ -102,7 +102,6 @@ app.patch('/api/books/:id', async (req, res) => {
   res.json(updated);
 });
 
-
 app.delete('/api/books/:id', async (req, res) => {
   const id = readId(req, res);
   if (id === null) return;
@@ -113,6 +112,11 @@ app.delete('/api/books/:id', async (req, res) => {
   }
   await store.deleteBook(id);
   res.status(204).end();
+});
+
+app.get('/api/stats', async (req, res) => {
+  const stats = await store.getStats();
+  res.json(stats);
 });
 
 app.listen(PORT, (error) => {
