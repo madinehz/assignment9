@@ -124,6 +124,11 @@ app.get('/api/stats', async (req, res) => {
   res.json(stats);
 });
 
+
+app.use('/api', (req, res) => {
+  res.status(404).json({ error: 'Not found' });
+});
+
 app.listen(PORT, (error) => {
   if (error) {
     throw error;
