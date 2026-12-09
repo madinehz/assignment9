@@ -55,12 +55,10 @@ export async function replaceBook(id, data) {
   return updated;
 }
 
-
 export async function deleteBook(id) {
   await delay();
   books = Object.freeze(books.filter((book) => book.id !== id));
 }
-
 
 export async function getStats() {
   await delay();
@@ -79,4 +77,53 @@ export async function getStats() {
   );
 
   return { total, read, unread: total - read, averageRating, byGenre };
+}
+
+function compareBooks(a, b, sort, direction) {
+  if (sort === 'rating') {
+    if (a.rating === null && b.rating === null) return a.id - b.id;
+    if (a.rating === null) return 1;
+    if (b.rating === null) return -1;
+    return (a.rating - b.rating) * direction || a.id - b.id;
+  }
+  if (sort === 'title' || sort === 'author') {
+    const result = a[sort].localeCompare(b[sort], undefined, { sensitivity: 'base' });
+    return result * direction || a.id - b.id;
+  }
+  if (sort === 'year') {
+    return (a.year - b.year) * direction || a.id - b.id;
+  }
+  return (a.id - b.id) * direction;
+}
+
+export async function listBooks(options) {
+  await delay();
+  const { genre, read, q, sort, order, limit, page } = options;
+
+  const filtered = books.filter((book) => {
+    if (genre !== undefined && book.genre !== genre) return false;
+    if (read !== undefined && book.read !== read) return false;
+    if (q !== undefined) {
+      const text = q.toLowerCase();
+      const inTitle = book.title.toLowerCase().includes(text);
+      const inAuthor = book.author.toLowerCase().includes(text);
+      if (!inTitle && !inAuthor) return false;
+    }
+    return true;
+  });
+
+  const direction = order === 'desc' ? -1 : 1;
+  const sorted = [...filtered].sort((a, b) => compareBooks(a, b, sort, direction));
+
+  const total = sorted.length;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const start = (page - 1) * limit;
+
+  return {
+    books: sorted.slice(start, start + limit),
+    total,
+    page,
+    limit,
+    totalPages,
+  };
 }

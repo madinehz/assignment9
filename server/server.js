@@ -1,7 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import * as store from './booksStore.js';
-import { parseId, validateBook, validatePatch } from './validate.js';
+import { parseId, validateBook, validatePatch, validateListQuery } from './validate.js';
 
 const PORT = process.env.PORT || 3000;
 const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || 'http://localhost:5173';
@@ -14,6 +14,7 @@ app.use((req, res, next) => {
 });
 
 app.use(cors({ origin: CLIENT_ORIGIN }));
+
 app.use(express.json());
 
 function readId(req, res) {
@@ -35,8 +36,12 @@ function duplicateBook(res, book) {
 }
 
 app.get('/api/books', async (req, res) => {
-  const books = await store.getAllBooks();
-  res.json({ books, total: books.length });
+  const { error, options } = validateListQuery(req.query);
+  if (error) {
+    return res.status(400).json({ error });
+  }
+  const result = await store.listBooks(options);
+  res.json(result);
 });
 
 app.get('/api/books/:id', async (req, res) => {

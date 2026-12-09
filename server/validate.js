@@ -91,3 +91,72 @@ export function validatePatch(existing, body) {
 
   return validateBook({ ...existing, ...changes });
 }
+
+const SORT_FIELDS = ['title', 'author', 'year', 'rating'];
+const ORDERS = ['asc', 'desc'];
+
+export function validateListQuery(query) {
+  const known = ['genre', 'read', 'q', 'sort', 'order', 'limit', 'page'];
+
+  for (const key of known) {
+    if (Array.isArray(query[key])) {
+      return { error: `Query parameter "${key}" must not be repeated`, options: null };
+    }
+  }
+
+  const options = { order: 'asc', limit: 50, page: 1 };
+
+  if (query.genre !== undefined) {
+    if (!GENRES.includes(query.genre)) {
+      return { error: `genre must be one of: ${GENRES.join(', ')}`, options: null };
+    }
+    options.genre = query.genre;
+  }
+
+  if (query.read !== undefined) {
+    if (query.read !== 'true' && query.read !== 'false') {
+      return { error: 'read must be "true" or "false"', options: null };
+    }
+    options.read = query.read === 'true';
+  }
+
+  if (query.q !== undefined) {
+    if (typeof query.q !== 'string' || query.q.length > 100) {
+      return { error: 'q must be a text of at most 100 characters', options: null };
+    }
+    const q = query.q.trim();
+    if (q !== '') options.q = q;
+  }
+
+  if (query.sort !== undefined) {
+    if (!SORT_FIELDS.includes(query.sort)) {
+      return { error: `sort must be one of: ${SORT_FIELDS.join(', ')}`, options: null };
+    }
+    options.sort = query.sort;
+  }
+
+  if (query.order !== undefined) {
+    if (!ORDERS.includes(query.order)) {
+      return { error: 'order must be "asc" or "desc"', options: null };
+    }
+    options.order = query.order;
+  }
+
+  if (query.limit !== undefined) {
+    const limit = parseId(query.limit);
+    if (limit === null || limit > 50) {
+      return { error: 'limit must be an integer from 1 to 50', options: null };
+    }
+    options.limit = limit;
+  }
+
+  if (query.page !== undefined) {
+    const page = parseId(query.page);
+    if (page === null) {
+      return { error: 'page must be a positive integer', options: null };
+    }
+    options.page = page;
+  }
+
+  return { error: null, options };
+}
