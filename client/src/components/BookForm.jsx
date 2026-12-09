@@ -1,0 +1,118 @@
+import { useState } from 'react';
+import { GENRES } from './genres.js';
+
+const EMPTY_FORM = { title: '', author: '', year: '', genre: 'fiction', read: false, rating: '' };
+
+function toFormState(book) {
+  if (!book) return EMPTY_FORM;
+  return {
+    title: book.title,
+    author: book.author,
+    year: String(book.year),
+    genre: book.genre,
+    read: book.read,
+    rating: book.rating === null ? '' : String(book.rating),
+  };
+}
+
+export default function BookForm({ book, onSubmit, onCancel }) {
+  const [form, setForm] = useState(() => toFormState(book));
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(null);
+
+  const isEdit = book !== null;
+
+  function handleChange(event) {
+    const { name, value, type, checked } = event.target;
+    if (name === 'read' && !checked) {
+      setForm((prev) => ({ ...prev, read: false, rating: '' }));
+      return;
+    }
+    setForm((prev) => ({ ...prev, [name]: type === 'checkbox' ? checked : value }));
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setSaving(true);
+    setError(null);
+    try {
+      await onSubmit({
+        title: form.title,
+        author: form.author,
+        year: Number(form.year),
+        genre: form.genre,
+        read: form.read,
+        rating: form.rating === '' ? null : Number(form.rating),
+      });
+      if (!isEdit) {
+        setForm(EMPTY_FORM);
+      }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form className="book-form" onSubmit={handleSubmit}>
+      <h2>{isEdit ? `Edit "${book.title}"` : 'Add a book'}</h2>
+
+      <label>
+        Title
+        <input name="title" value={form.title} onChange={handleChange} required maxLength={100} />
+      </label>
+
+      <label>
+        Author
+        <input name="author" value={form.author} onChange={handleChange} required maxLength={100} />
+      </label>
+
+      <label>
+        Year
+        <input name="year" type="number" value={form.year} onChange={handleChange} required />
+      </label>
+
+      <label>
+        Genre
+        <select name="genre" value={form.genre} onChange={handleChange}>
+          {GENRES.map((genre) => (
+            <option key={genre} value={genre}>
+              {genre}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <label className="inline">
+        <input name="read" type="checkbox" checked={form.read} onChange={handleChange} />
+        Read
+      </label>
+
+      <label>
+        Rating
+        <select name="rating" value={form.rating} onChange={handleChange} disabled={!form.read}>
+          <option value="">No rating</option>
+          {[1, 2, 3, 4, 5].map((n) => (
+            <option key={n} value={n}>
+              {n}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      {error && <p className="error">{error}</p>}
+
+      <div className="form-buttons">
+        <button type="submit" disabled={saving}>
+          {saving ? 'Saving...' : isEdit ? 'Save changes' : 'Add book'}
+        </button>
+        {isEdit && (
+          <button type="button" onClick={onCancel} disabled={saving}>
+            Cancel
+          </button>
+        )}
+      </div>
+    </form>
+  );
+}
