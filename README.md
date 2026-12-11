@@ -75,6 +75,8 @@ assignment9/
 │  ├─ index.html
 │  ├─ package.json
 │  └─ vite.config.js        (no proxy)
+├─ docs/
+│  └─ preflight.png
 ├─ .gitignore
 └─ README.md
 ```
@@ -101,8 +103,6 @@ error middleware answers `500 { "error": "Something went wrong" }` without a sta
 It is kept on purpose for grading.
 
 ## 4. Testing evidence (curl)
-
-
 
 ### 4.1 200 – list with two query parameters
 ```
@@ -334,27 +334,37 @@ Keep-Alive: timeout=5
 
 ### 4.11 Preflight (OPTIONS) in the browser Network tab
 
+![OPTIONS preflight in Chrome DevTools](docs/preflight.png)
 
+When the client sends a PATCH request (ticking "Read" on a book), the browser first sends an OPTIONS preflight request. The server answers with 204 No Content and the headers Access-Control-Allow-Origin: http://localhost:5173, Access-Control-Allow-Methods: GET,HEAD,PUT,PATCH,POST,DELETE and Access-Control-Allow-Headers: content-type. Only after that does the browser send the real PATCH request.
 
 ## 5. Reasoning questions
 
+1. **Parameters.** id is a route parameter because it identifies one specific book. genre and sort are query parameters because they are optional filters or sorting options for a list of books. If id were in the query string (/api/books?id=5), the same URL /api/books would sometimes return a list and sometimes one book, so a single book would no longer have its own address for GET, PUT, PATCH and DELETE.
 
-1. **Parameters.**
-2. **Body parsing (experiment).**
-3. **One response (experiment).**
-4. **PUT and PATCH.**
-5. **CORS (experiment).**
-6. **Validation.**
-7. **State.**
+2. **Body parsing (experiment).** When I moved express.json() below the routes, req.body was undefined in the POST handler because the JSON body had not been parsed before the request reached the route. The POST returned 400 because the server could not validate the required fields from the body.
+
+3. **One response (experiment).** When I removed the return before the early 404 response and requested /api/books/999, the client still received the 404 JSON, but the handler continued executing and reached res.json(book). The server log showed the error "Cannot set headers after they are sent to the client", because the handler tried to send a second response for the same request.
+
+4. **PUT and PATCH.** PATCH is better when I only want to change one field, such as marking a book as read or changing its rating. PUT is better when I want to replace the complete book with a new complete representation.
+
+5. **CORS (experiment).** When I set CLIENT_ORIGIN to the wrong value, the browser blocked the response because the server did not allow the browser's origin, and the browser console showed a CORS error. The server still received and logged the request because CORS is enforced by browsers. curl still works because curl is not a browser and does not enforce the browser's same-origin policy.
+
+6. **Validation.** The server must validate the data because the client cannot be trusted. Someone can send requests directly to the API without using the React application, so the server must make sure that all stored data follows the required rules.
+
+7. **State.** After restarting the server, the changes were lost and the books returned to the initial seed data. This shows that the data is stored only in the server's memory. To keep the data after a restart, the application would need persistent storage such as a database or a file.
 
 ## 6. Self-study notes
 
-- **URLSearchParams:**
-- **localeCompare:**
-- **import.meta.env and the VITE_ prefix:**
-- **Empty 204 response in Express 5:**
-- **Cancelling fetch / AbortError:**
+- **URLSearchParams:** URLSearchParams is used to create the query string part of a URL and automatically encodes special characters correctly. I used it in `client/src/api/books.js` in the `getBooks` function to convert filters such as q, genre, sort, and order into query parameters.
+- **localeCompare:** localeCompare compares two strings and returns a negative, zero, or positive number, which can be used for sorting strings alphabetically. I used it in `server/booksStore.js` in the `compareBooks` function to sort books by title and author.
+- **import.meta.env and the VITE_ prefix:** Vite provides environment variables to the browser through `import.meta.env`, and client-side variables must start with `VITE_`; only these variables are sent to the browser, so secret values are not exposed. I used `import.meta.env.VITE_API_URL` in `api/books.js` to get the server API URL, and I also included it in `.env.example`. After changing `.env`, the dev server must be restarted.
+- **Empty 204 response in Express 5:** A 204 response means the request was successful but there is no content to return, so it should not have a response body. I used `res.status(204).end()` in the DELETE route in `server.js`, and the client request function also handles 204 responses without trying to read a body.
+- **AbortController and AbortError:** AbortController can create a signal that is passed to fetch, and calling `controller.abort()` cancels the request and causes an AbortError. I used it in `App.jsx` inside `useEffect` to cancel the previous request when the filters change, so an old response does not replace the new results.
 
 ## 7. Challenges I faced
 
--
+1. **Data disappearing after restarting the server.** The books disappeared whenever the server restarted because the data was stored only in memory. I learned that the current application does not have persistent storage, so the data returns to the initial seed data after a restart.
+2. **Port already in use.** I got an EADDRINUSE error because I accidentally started the server twice in two different terminals. I stopped the extra server process and learned that only one process can use the same port at the same time.
+3. **Sending JSON with curl on Windows.** I had some problems with JSON quotes when using curl in PowerShell. I used Git Bash instead, which made it easier to send the JSON requests correctly.
+4. **Rating and read validation.** I had a problem when I tried to mark a rated book as unread because the API returned a 400 error. I learned that the validation rules require a book with a rating to have `read: true`, so the client now sends `rating: null` together with `read: false`.
