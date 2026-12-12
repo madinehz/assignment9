@@ -1,10 +1,13 @@
 import express from 'express';
 import cors from 'cors';
+import mongoose from 'mongoose';
 import * as store from './booksStore.js';
 import { parseId, validateBook, validatePatch, validateListQuery } from './validate.js';
 
 const PORT = process.env.PORT || 3000;
 const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || 'http://localhost:5173';
+
+const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/readinglist';
 
 const app = express();
 
@@ -144,6 +147,15 @@ app.use((err, req, res, next) => {
   }
   res.status(500).json({ error: 'Something went wrong' });
 });
+
+try {
+  await mongoose.connect(MONGODB_URI, { serverSelectionTimeoutMS: 3000 });
+  console.log('Connected to MongoDB');
+} catch (err) {
+  console.error(`Could not connect to MongoDB: ${err.message}`);
+  console.error('Is the database running? Try: docker compose up -d');
+  process.exit(1);
+}
 
 app.listen(PORT, (error) => {
   if (error) {
